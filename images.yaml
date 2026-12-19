@@ -39,6 +39,8 @@ templates:
 
 flavors:
   Bazzite:
+    # The KDE and GNOME NVIDIA builds use upstream's -nvidia-open images
+    # for Turing and newer. Upstream's plain -nvidia images use the LTS driver.
     - <<: *fedora-desktop
       tag: bazzite
       base_image: bazzite
@@ -53,7 +55,7 @@ flavors:
 
     - <<: *fedora-desktop
       tag: bazzite-nvidia
-      base_image: bazzite-nvidia
+      base_image: bazzite-nvidia-open
       base_tag: stable
       ci_enabled: true
 
@@ -71,7 +73,7 @@ flavors:
 
     - <<: *fedora-desktop
       tag: bazzite-gnome-nvidia
-      base_image: bazzite-gnome-nvidia
+      base_image: bazzite-gnome-nvidia-open
       base_tag: stable
       ci_enabled: true
 

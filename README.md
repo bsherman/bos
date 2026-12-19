@@ -20,12 +20,12 @@ Desktop(and laptop) images are built upon [Bazzite](https://github.com/ublue-os/
 **KDE variants** (default Bazzite desktop):
 
 - `bos:bazzite` - a Bazzite (KDE)
-- `bos:bazzite-nvidia` - a Bazzite image with Nvidia support (KDE)
+- `bos:bazzite-nvidia` - Bazzite (KDE) with the NVIDIA open driver for Turing and newer GPUs
 
 **GNOME variants**:
 
 - `bos:bazzite-gnome` - a Bazzite (GNOME)
-- `bos:bazzite-gnome-nvidia` - a Bazzite image with Nvidia support (GNOME)
+- `bos:bazzite-gnome-nvidia` - Bazzite (GNOME) with the NVIDIA open driver for Turing and newer GPUs
 
 ### Servers
 

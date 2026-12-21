@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2025 SNOW Linux
+# SPDX-License-Identifier: MIT
+# Adapted from frostyard/snosi's reload-sysext.service.
+
+[Unit]
+Description=Apply system extension configuration after merge
+After=systemd-sysext.service systemd-sysctl.service systemd-sysusers.service
+Before=sysinit.target systemd-tmpfiles-setup.service
+DefaultDependencies=no
+ConditionDirectoryNotEmpty=|/etc/extensions
+ConditionDirectoryNotEmpty=|/run/extensions
+ConditionDirectoryNotEmpty=|/var/lib/extensions
+ConditionDirectoryNotEmpty=|/var/lib/extensions.mutable
+ConditionDirectoryNotEmpty=|/.extra/sysext
+ConditionPathExists=!/etc/initrd-release
+ConditionKernelCommandLine=!systemd.sysext=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=systemd-sysusers --no-pager
+# A failing tmpfiles rule should not prevent systemd from loading new units.
+ExecStart=-systemd-tmpfiles --create --graceful --no-pager
+ExecStart=systemctl daemon-reload
+
+[Install]
+WantedBy=sysinit.target

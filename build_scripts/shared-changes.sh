@@ -6,3 +6,5 @@ echo "Changes shared between Desktop and Server..."
 
 # copy system files
 rsync -rvK /ctx/system_files/shared/ /
+
+systemctl preset reload-sysext.service updex-update.timer

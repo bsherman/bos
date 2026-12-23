@@ -118,6 +118,11 @@ flavors:
       base_tag: stable
 
     - <<: *ucore
+      tag: ucore-nano
+      base_image: ucore-minimal
+      base_tag: stable
+
+    - <<: *ucore
       tag: ucore-nvidia
       base_image: ucore
       base_tag: stable-nvidia

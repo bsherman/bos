@@ -35,7 +35,9 @@ Server images are built upon [uCore](https://github.com/ublue-os/ucore).
 - `bos:ucore-nvidia` - a uCore stable image with ZFS and Nvidia support
 - `bos:ucore-hci` - a uCore HCI stable image with ZFS support (adds hypervisor to uCore)
 - `bos:ucore-hci-nvidia` - a uCore HCI stable image with ZFS and Nvidia support (adds hypervisor to uCore)
-- `bos:ucore-minimal` - a uCore minimal stable image (*without* ZFS or Nvidia support)
+- `bos:ucore-minimal` - a uCore minimal stable image with ZFS support
+- `bos:ucore-nano` - a stable-only prototype for a smaller uCore base.
+  Keeps ZFS and leaves out Tailscale, Intel GPU compute, and the extra bOS tools.
 
 ## How to Install
 

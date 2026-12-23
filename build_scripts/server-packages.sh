@@ -89,5 +89,3 @@ $DNF install -y picocom
 
 echo "Installing terminal editor..."
 $DNF install -y msedit
-
-/ctx/build_scripts/github-release-install.sh frostyard/updex "$(uname -m).rpm"

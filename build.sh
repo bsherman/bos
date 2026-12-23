@@ -30,8 +30,13 @@ case "${IMAGE}" in
 esac
 
 # Common
-echo "::group:: ===Server Packages==="
-/ctx/build_scripts/server-packages.sh
+if [[ "${IMAGE}" == ucore-nano ]]; then
+    echo "::group:: ===Nano Packages==="
+    /ctx/build_scripts/server-nano.sh
+else
+    echo "::group:: ===Server Packages==="
+    /ctx/build_scripts/server-packages.sh
+fi
 echo "::endgroup::"
 
 #echo "::group:: ===Branding Changes==="

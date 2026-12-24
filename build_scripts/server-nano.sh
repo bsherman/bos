@@ -13,6 +13,9 @@ fi
 "${DNF}" remove -y --setopt=clean_requirements_on_remove=True "${packages[@]}"
 rm -f /etc/yum.repos.d/tailscale.repo
 
+# Let extensions require nano and its Fedora release.
+echo "SYSEXT_LEVEL=ucore-$(rpm -E %fedora)" >> /usr/lib/os-release
+
 for package in "${packages[@]}"; do
     if rpm -q "$package" >/dev/null; then
         echo "Unexpected package in ucore-nano: $package" >&2

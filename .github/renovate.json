@@ -37,9 +37,9 @@
 
   "customManagers": [
     {
-      "description": "Update the bOS extension definitions in uCore nano",
+      "description": "Update the bOS extension definitions in the uCore images",
       "customType": "regex",
-      "managerFilePatterns": ["/^build_scripts/server-nano-sysexts\\.sh$/"],
+      "managerFilePatterns": ["/^build_scripts/server-sysexts\\.sh$/"],
       "matchStrings": ["bos_sysexts_rev=\"(?<currentDigest>[a-f0-9]{40})\""],
       "currentValueTemplate": "main",
       "datasourceTemplate": "git-refs",

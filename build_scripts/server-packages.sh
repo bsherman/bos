@@ -8,12 +8,15 @@ if [ -e /.git ]; then
     rm -fr /.git
 fi
 
-# Keep ucore-minimal images free of development and bcvk dependencies.
 # NOTE: all packages in this script are candidates for sysext
 if [[ ! ${IMAGE} =~ ucore-minimal ]]; then
     echo "Installing bcvk dependencies..."
     $DNF install -y virtiofsd
+fi
 
+# uCore images get these from the dev and debug extensions. Installing them
+# here can also upgrade glibc, which those extensions must match.
+if [[ ! ${IMAGE} =~ ucore ]]; then
     echo "Installing Python development tools..."
     $DNF install -y \
         python3 \

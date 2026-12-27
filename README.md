@@ -38,7 +38,10 @@ Server images are built upon [uCore](https://github.com/ublue-os/ucore).
 - `bos:ucore-minimal` - a uCore minimal stable image with ZFS support
 - `bos:ucore-nano` - a stable-only prototype for a smaller uCore base.
   Keeps ZFS and leaves out Tailscale, Intel GPU compute, and the extra bOS tools.
-  Tailscale and other tools are available as [extensions](#extensions-on-ucore-nano).
+  Tailscale and other tools are available as [extensions](#extensions-on-ucore).
+
+Server images do not include compilers or debuggers. Every one of them offers
+the `dev` and `debug` [extensions](#extensions-on-ucore) instead.
 
 ## How to Install
 
@@ -50,15 +53,22 @@ Then switch to **bOS** with a command like:
 sudo bootc switch --enforce-container-sigpolicy ghcr.io/bsherman/bos:TAG
 ```
 
-### Extensions on uCore nano
+### Extensions on uCore
 
-`bos:ucore-nano` lists the extensions from
-[bos-sysexts](https://github.com/bsherman/bos-sysexts), all disabled. New ones
-arrive with image updates. For example, to install Tailscale:
+The server images list extensions from
+[bos-sysexts](https://github.com/bsherman/bos-sysexts), all disabled:
+
+- `dev` (GCC, Make, CMake, Python packaging tools) and `debug` (GDB, strace,
+  perf, Valgrind) are available on every server image.
+- `bos:ucore-nano` lists all the others too, such as Tailscale. New ones arrive
+  with image updates. The larger images already include some of these packages,
+  so they do not offer them as extensions.
+
+For example, to install the development tools:
 
 ```
 updex features list --component bos
-sudo updex features enable tailscale --component bos --now --no-refresh
+sudo updex features enable dev --component bos --now --no-refresh
 sudo systemctl reboot
 ```
 

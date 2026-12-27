@@ -38,6 +38,7 @@ Server images are built upon [uCore](https://github.com/ublue-os/ucore).
 - `bos:ucore-minimal` - a uCore minimal stable image with ZFS support
 - `bos:ucore-nano` - a stable-only prototype for a smaller uCore base.
   Keeps ZFS and leaves out Tailscale, Intel GPU compute, and the extra bOS tools.
+  Tailscale and other tools are available as [extensions](#extensions-on-ucore-nano).
 
 ## How to Install
 
@@ -48,6 +49,28 @@ Then switch to **bOS** with a command like:
 ```
 sudo bootc switch --enforce-container-sigpolicy ghcr.io/bsherman/bos:TAG
 ```
+
+### Extensions on uCore nano
+
+`bos:ucore-nano` lists the extensions from
+[bos-sysexts](https://github.com/bsherman/bos-sysexts), all disabled. New ones
+arrive with image updates. For example, to install Tailscale:
+
+```
+updex features list --component bos
+sudo updex features enable tailscale --component bos --now --no-refresh
+sudo systemctl reboot
+```
+
+Without `--now`, the extension is downloaded on the next `updex-update.timer`
+run, and is active after the reboot that follows.
+
+If you copied the definitions to `/usr/local/lib/sysupdate.bos.d` or
+`/etc/sysupdate.bos.d` before, those copies override the ones in the image.
+To follow the image, remove their `*.feature` and `*.transfer` files. Keep the
+`*.feature.d` directories in `/etc/sysupdate.bos.d`, which record the features
+you enabled with `updex`. If you enabled one by editing its `.feature` file,
+enable it again with `updex`.
 
 ## Verification
 

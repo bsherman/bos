@@ -35,6 +35,19 @@
     }
   ],
 
+  "customManagers": [
+    {
+      "description": "Update the bOS extension definitions in uCore nano",
+      "customType": "regex",
+      "managerFilePatterns": ["/^build_scripts/server-nano-sysexts\\.sh$/"],
+      "matchStrings": ["bos_sysexts_rev=\"(?<currentDigest>[a-f0-9]{40})\""],
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "bsherman/bos-sysexts",
+      "packageNameTemplate": "https://github.com/bsherman/bos-sysexts"
+    }
+  ],
+
   "dockerfile": {
     "enabled": true,
     "pinDigests": true

@@ -47,6 +47,12 @@ echo "::group:: ===Shared Changes==="
 /ctx/build_scripts/shared-changes.sh
 echo "::endgroup::"
 
+if [[ "${IMAGE}" == ucore-nano ]]; then
+    echo "::group:: ===Nano Extension Definitions==="
+    /ctx/build_scripts/server-nano-sysexts.sh
+    echo "::endgroup::"
+fi
+
 echo "::group:: ===Container Signing==="
 /ctx/build_scripts/signing.sh
 echo "::endgroup::"

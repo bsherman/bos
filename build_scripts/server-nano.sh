@@ -13,6 +13,10 @@ fi
 "${DNF}" remove -y --setopt=clean_requirements_on_remove=True "${packages[@]}"
 rm -f /etc/yum.repos.d/tailscale.repo
 
+# The libvirt sysext needs this SELinux policy for virtual TPMs. A sysext only
+# adds to /usr, so it cannot install the policy. The package requires swtpm.
+"${DNF}" install -y swtpm-selinux
+
 # Let extensions require nano and its Fedora release.
 echo "SYSEXT_LEVEL=ucore-$(rpm -E %fedora)" >> /usr/lib/os-release
 
@@ -28,3 +32,12 @@ rpm -q bootc podman cockpit-system cockpit-ostree firewalld tuned \
     open-vm-tools qemu-guest-agent zfs kmod-zfs ublue-os-ucore-addons \
     ublue-os-signing
 rpm -q --whatprovides kernel-uname-r
+
+# The swtpm-selinux scriptlet ignores errors.
+echo "Checking required SELinux modules..."
+for module in swtpm swtpm_libvirt swtpm_svirt; do
+    if ! semodule -lfull | grep -E "^200 +$module +pp"; then
+        echo "Missing SELinux module in ucore-nano: $module" >&2
+        exit 1
+    fi
+done

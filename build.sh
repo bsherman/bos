@@ -23,6 +23,10 @@ case "${IMAGE}" in
     echo "::endgroup::"
     ;;
 "ucore"*)
+    # server-sysexts.sh checks that no package has replaced the base's glibc.
+    BASE_GLIBC="$(rpm -q glibc)"
+    export BASE_GLIBC
+
     echo "::group:: ===Server Changes==="
     /ctx/build_scripts/server-changes.sh
     echo "::endgroup::"
@@ -47,9 +51,9 @@ echo "::group:: ===Shared Changes==="
 /ctx/build_scripts/shared-changes.sh
 echo "::endgroup::"
 
-if [[ "${IMAGE}" == ucore-nano ]]; then
-    echo "::group:: ===Nano Extension Definitions==="
-    /ctx/build_scripts/server-nano-sysexts.sh
+if [[ "${IMAGE}" == ucore* ]]; then
+    echo "::group:: ===Extension Definitions==="
+    /ctx/build_scripts/server-sysexts.sh
     echo "::endgroup::"
 fi
 

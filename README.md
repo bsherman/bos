@@ -82,6 +82,30 @@ To follow the image, remove their `*.feature` and `*.transfer` files. Keep the
 you enabled with `updex`. If you enabled one by editing its `.feature` file,
 enable it again with `updex`.
 
+#### Extension signatures
+
+The server images include the public key that signs the bos-sysexts releases, in
+`/usr/lib/systemd/import-pubring.gpg`. It is not the key that signs the bOS
+images. Its fingerprint is:
+
+```
+F9BA DF4F AA3C 4815 32AE  7E7D 6429 F5D0 E5DD AACA
+```
+
+`updex` does not check signatures by default yet, because the definitions set
+`Verify=false`. Add `--verify` to check them for one command:
+
+```
+sudo updex features update --component bos --verify
+```
+
+If `/etc/systemd/import-pubring.gpg` exists, `updex` uses only that file and
+ignores the one in the image. To trust another key as well, put both keys in it.
+
+systemd's own tools, such as `systemd-sysupdate`, do not use the key in the
+image. They do trust every key in `/etc/systemd/import-pubring.gpg`, unless
+`/etc/systemd/import-pubring.pgp` exists.
+
 ## Verification
 
 These images are signed with sigstore's [cosign](https://docs.sigstore.dev/cosign/overview/) using. You can verify the signature by running the following command:

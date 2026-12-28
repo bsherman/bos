@@ -75,6 +75,8 @@ commit generated build artifacts (`bos_*`, `version.txt`, `changelog*.md`,
 signed with Cosign; keep `cosign.pub` public and store private signing
 material only in GitHub Actions secrets. `ublue-os.pub` is Universal Blue's
 public key, which `just verify-container` uses to check base images.
+`bos-sysexts-signing.pub.asc` is the public key that signs the `bos-sysexts`
+releases; the uCore images include it.
 
 ## Documentation rules (enforced)
 

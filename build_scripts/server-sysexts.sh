@@ -61,3 +61,26 @@ diff -u --label extensions.list --label updex \
         | (if .enabled then "on" else "off" end) as $state
         | (.transfers // ["(nothing)"])[]
         | "\($feature) \(.) \($state)"' <<<"${offered}" | sort)
+
+# The public key that signs the bos-sysexts releases. updex reads only the
+# first of these files that exists, so nothing else may provide either.
+key_fingerprint="F9BADF4FAA3C481532AE7E7D6429F5D0E5DDAACA"
+keyring=/usr/lib/systemd/import-pubring.gpg
+for path in /etc/systemd/import-pubring.gpg "${keyring}"; do
+    # -L also finds a link to a missing file, which -e does not.
+    if [[ -e "${path}" || -L "${path}" ]]; then
+        echo "${path} already exists: $(rpm -qf "${path}" || true)" >&2
+        exit 1
+    fi
+done
+
+export GNUPGHOME="${workdir}"
+gpg --dearmor </ctx/bos-sysexts-signing.pub.asc >"${keyring}"
+chmod 0644 "${keyring}"
+
+# A second key, or a subkey, would add another fingerprint.
+echo "Checking the extension signing key..."
+diff -u --label expected --label "${keyring}" \
+    <(echo "${key_fingerprint}") \
+    <(gpg --show-keys --with-colons "${keyring}" |
+        awk -F: '$1 == "fpr" { print $10 }')

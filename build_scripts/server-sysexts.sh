@@ -16,7 +16,7 @@ if [[ "${IMAGE}" != ucore-nano ]]; then
 fi
 
 # Renovate updates this revision; see .github/renovate.json.
-bos_sysexts_rev="438949f632e2d4066c54a1180823f8ef1153bb94"
+bos_sysexts_rev="48840becc52933d529951f0aa1d4be99f4e8fb20"
 
 defs=/usr/lib/sysupdate.bos.d
 workdir="$(mktemp -d)"

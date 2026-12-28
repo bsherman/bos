@@ -16,6 +16,22 @@ chunkah_image := env("CHUNKAH_IMAGE", "quay.io/coreos/chunkah:v0.5.0")
 # <<: anchors in images.yaml. This will become the default in late 2025.
 YQ := "yq --yaml-fix-merge-anchor-to-spec"
 
+# Bash function for recipes: run a command up to 3 times with a growing pause.
+retry_function := '''
+retry() {
+    local attempt
+    for attempt in 1 2 3; do
+        if "$@"; then
+            return 0
+        fi
+        if [[ "${attempt}" == "3" ]]; then
+            return 1
+        fi
+        sleep "$((5 * attempt))"
+    done
+}
+'''
+
 [private]
 default:
     @just --list
@@ -54,18 +70,7 @@ generate-ci-matrix flavor changed_only="false":
     declare -A upstream_digests=()
     resolved_digest=""
 
-    retry() {
-        local attempt
-        for attempt in 1 2 3; do
-            if "$@"; then
-                return 0
-            fi
-            if [[ "${attempt}" == "3" ]]; then
-                return 1
-            fi
-            sleep "$((5 * attempt))"
-        done
-    }
+    {{ retry_function }}
 
     upstream_digest() {
         local base_image="$1"
@@ -633,10 +638,12 @@ verify-container container="" registry="ghcr.io/ublue-os" key="":
         key="https://raw.githubusercontent.com/ublue-os/main/main/cosign.pub"
     fi
 
+    {{ retry_function }}
+
     # Verify Container using cosign public key. --new-bundle-format=false is
     # required with cosign v3+ since containers/image, bootc, and rpm-ostree
     # do not yet support the new Sigstore bundle format.
-    if ! cosign verify --new-bundle-format=false --key "${key}" "{{ registry }}"/"{{ container }}" >/dev/null; then
+    if ! retry cosign verify --new-bundle-format=false --key "${key}" "{{ registry }}"/"{{ container }}" >/dev/null; then
         echo "NOTICE: Verification failed. Please ensure your public key is correct."
         exit 1
     fi

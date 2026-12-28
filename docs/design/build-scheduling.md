@@ -76,11 +76,22 @@ entry, pinning the build to the exact digest the matrix already resolved
 (not re-resolving the tag, which could have moved). It labels the built image
 with `org.opencontainers.image.base.digest=<base_digest>` and a "Verify
 upstream base metadata" step asserts the built image's label matches what was
-passed in, before pushing per-arch tags.
+passed in, before pushing per-arch tags. On publish runs its last step records
+the pushed digest as a run artifact, `digest-<attempt>-<image>.<arch>`.
 
-**`create-manifest` job** (publish runs only) assembles the per-arch tags into
-a multi-arch manifest per image, pushes it under both the flavor tag and the
-resolved version tag, and signs both with Cosign.
+**`create-manifest` job** (publish runs only) runs once per image, also when
+some builds failed. It publishes an image only if this run recorded a digest
+for every one of its architectures: it assembles those digests into a
+multi-arch manifest, pushes it under both the flavor tag and the resolved
+version tag, and signs both with Cosign. Otherwise the job for that image
+fails and names the missing architecture, and the published image stays as it
+was. GitHub sometimes lists a finished artifact late, so the job tries the
+download up to three times, 10 and then 20 seconds apart, before it fails. It
+never reads the per-arch tags, because after a failed build they still point
+at an older image.
+
+**`check` job** fails if any build or manifest failed, so a run that published
+only some of its images still ends as failed.
 
 ## Operational notes
 
@@ -96,6 +107,18 @@ resolved version tag, and signs both with Cosign.
 - Pushes to `main` always publish every enabled variant that built,
   regardless of digest state — publishing is driven by the git event, not by
   whether a rebuild was "needed."
+- After a partly failed run, use "Re-run failed jobs". Only the failed builds
+  run again, and `create-manifest` then publishes what was missing. It may
+  also publish the run's other images again, from the same digests.
+  `<attempt>` in the artifact name is the run attempt that generated the
+  matrix, so "Re-run all jobs" starts over and never uses digests from before
+  it.
+- Do not re-run an old run after a newer one has published. Nothing stops the
+  old run from moving the tags back to its older images.
+- A scheduled run does not notice that a variant's build failed after a merge.
+  It selects the variant only for the usual reasons (see `get-images` above),
+  so the merged change can stay unpublished until the base changes, the failed
+  jobs are re-run, or another push or manual run builds the variant.
 - An empty matrix is the normal steady state for a scheduled run once every
   variant is current, and it is why `build-image` carries
   `if: needs.get-images.outputs.images != '[]'`. Without that guard GitHub

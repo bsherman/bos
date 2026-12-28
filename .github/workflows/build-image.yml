@@ -28,6 +28,9 @@ jobs:
       images: ${{ steps.images.outputs.images }}
       manifest_images: ${{ steps.images.outputs.manifest_images }}
       publish: ${{ steps.images.outputs.publish }}
+      # "Re-run failed jobs" keeps this value; "Re-run all jobs" changes it,
+      # so digests from before a full re-run are never used after it.
+      attempt: ${{ github.run_attempt }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -307,11 +310,33 @@ jobs:
           image-tags: ${{ steps.push_tags.outputs.tags }}
           image-registry: ${{ steps.registry_case.outputs.lowercase }}
           compression-format: zstd:chunked
+      # Keep this last: a recorded digest means the whole build succeeded.
+      - name: Record Pushed Digest
+        if: ${{ needs.get-images.outputs.publish == 'true' }}
+        shell: bash
+        run: |
+          mkdir -p "${RUNNER_TEMP}/digests"
+          echo "${{ steps.push_chunked.outputs.digest }}" \
+            > "${RUNNER_TEMP}/digests/${{ matrix.combo.arch }}"
+      - name: Upload Pushed Digest
+        if: ${{ needs.get-images.outputs.publish == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: >-
+            ${{ format('digest-{0}-{1}.{2}',
+            needs.get-images.outputs.attempt,
+            matrix.combo.image, matrix.combo.arch) }}
+          path: ${{ runner.temp }}/digests/${{ matrix.combo.arch }}
+          if-no-files-found: error
+          overwrite: true
   create-manifest:
     name: Create Manifest (${{ matrix.entry.image }})
     needs: [get-images, build-image]
+    # Run even if a build failed: each image is published on its own.
     if: >-
-      needs.get-images.outputs.publish == 'true'
+      !cancelled()
+      && needs.get-images.result == 'success'
+      && needs.get-images.outputs.publish == 'true'
       && needs.get-images.outputs.manifest_images != '[]'
     runs-on: ubuntu-26.04
     permissions:
@@ -323,6 +348,78 @@ jobs:
       matrix:
         entry: ${{ fromJson(needs.get-images.outputs.manifest_images) }}
     steps:
+      # The artifact service can list a finished upload late, or fail to serve
+      # it (actions/download-artifact#505), so try up to three times.
+      - name: Download Pushed Digests
+        id: download_1
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with: &digests
+          pattern: >-
+            ${{ format('digest-{0}-{1}.*',
+            needs.get-images.outputs.attempt, matrix.entry.image) }}
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      # After a failed build the per-arch tags in the registry still point at
+      # an older image, so only the digests recorded by this run count.
+      - name: Check That Every Architecture Built
+        id: check_1
+        shell: bash
+        env:
+          DOWNLOAD: ${{ steps.download_1.outcome }}
+          RETRY_DELAY: 10
+        run: &check |
+          # A failed download may leave a file that did not pass its checksum.
+          if [[ "${DOWNLOAD}" != "success" ]]; then
+            rm -rf "${RUNNER_TEMP}/digests"
+          fi
+          ARCHES='${{ toJson(matrix.entry.arches) }}'
+          missing=""
+          while read -r arch; do
+            if [[ ! -s "${RUNNER_TEMP}/digests/${arch}" ]]; then
+              missing+=" ${arch}"
+            fi
+          done < <(jq -r '.[]' <<< "${ARCHES}")
+
+          if [[ -z "${missing}" ]]; then
+            exit 0
+          fi
+          if [[ -n "${RETRY_DELAY:-}" ]]; then
+            echo "No digest yet for:${missing}. Retrying in ${RETRY_DELAY}s."
+            sleep "${RETRY_DELAY}"
+            echo "retry=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "::error::${{ matrix.entry.image }} was not published:" \
+            "this run has no digest for:${missing}. The build failed," \
+            "or its digest artifact could not be downloaded."
+          exit 1
+      - name: Download Pushed Digests (second try)
+        id: download_2
+        if: ${{ steps.check_1.outputs.retry == 'true' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with: *digests
+      - name: Check That Every Architecture Built (second try)
+        id: check_2
+        if: ${{ steps.check_1.outputs.retry == 'true' }}
+        shell: bash
+        env:
+          DOWNLOAD: ${{ steps.download_2.outcome }}
+          RETRY_DELAY: 20
+        run: *check
+      - name: Download Pushed Digests (last try)
+        id: download_3
+        if: ${{ steps.check_2.outputs.retry == 'true' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with: *digests
+      - name: Check That Every Architecture Built (last try)
+        if: ${{ steps.check_2.outputs.retry == 'true' }}
+        shell: bash
+        env:
+          DOWNLOAD: ${{ steps.download_3.outcome }}
+        run: *check
       - name: Lowercase Registry
         id: registry_case
         uses: ASzc/change-string-case-action@v8
@@ -340,13 +437,12 @@ jobs:
         run: |
           REGISTRY="${{ steps.registry_case.outputs.lowercase }}"
           IMG="${REGISTRY}/${{ env.IMAGE_NAME }}"
-          IMAGE="${{ matrix.entry.image }}"
           ARCHES='${{ toJson(matrix.entry.arches) }}'
           FIRST_ARCH="$(jq -r '.[0]' <<< "${ARCHES}")"
           VERSION=$(skopeo inspect \
             --creds \
             "${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}" \
-            "docker://${IMG}:${IMAGE}-${FIRST_ARCH}" \
+            "docker://${IMG}@$(cat "${RUNNER_TEMP}/digests/${FIRST_ARCH}")" \
             | jq -r \
             '.Labels["org.opencontainers.image.version"]')
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -366,7 +462,7 @@ jobs:
 
           add_arches() {
             local manifest_ref="$1"
-            local source_tag="$2"
+            local digest
 
             while read -r arch; do
               case "${arch}" in
@@ -382,16 +478,17 @@ jobs:
                   ;;
               esac
 
+              digest="$(cat "${RUNNER_TEMP}/digests/${arch}")"
               podman manifest add \
                 "${manifest_ref}" \
-                "docker://${IMAGE}:${source_tag}-${arch}" \
+                "docker://${IMAGE}@${digest}" \
                 --arch "${oci_arch}" \
                 "${ANNOTATION_ARGS[@]}"
             done < <(jq -r '.[]' <<< "${ARCHES}")
           }
 
           podman manifest create "${IMAGE}:${IMAGE_TAG}"
-          add_arches "${IMAGE}:${IMAGE_TAG}" "${IMAGE_TAG}"
+          add_arches "${IMAGE}:${IMAGE_TAG}"
           podman manifest push \
             --all=false \
             --digestfile "${DIGESTFILE}" \
@@ -399,7 +496,7 @@ jobs:
           IMAGE_DIGEST="$(cat "${DIGESTFILE}")"
 
           podman manifest create "${IMAGE}:${VERSION}"
-          add_arches "${IMAGE}:${VERSION}" "${IMAGE_TAG}"
+          add_arches "${IMAGE}:${VERSION}"
           podman manifest push \
             --all=false \
             --digestfile "${DIGESTFILE}" \

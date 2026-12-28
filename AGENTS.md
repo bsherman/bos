@@ -73,7 +73,8 @@ keys (`cosign.key`), registry tokens, or other generated secrets. Do not
 commit generated build artifacts (`bos_*`, `version.txt`, `changelog*.md`,
 `output*.env`) — these are build outputs, not source. Published images are
 signed with Cosign; keep `cosign.pub` public and store private signing
-material only in GitHub Actions secrets.
+material only in GitHub Actions secrets. `ublue-os.pub` is Universal Blue's
+public key, which `just verify-container` uses to check base images.
 
 ## Documentation rules (enforced)
 

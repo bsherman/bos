@@ -634,8 +634,10 @@ verify-container container="" registry="ghcr.io/ublue-os" key="":
 
     # Public Key for Container Verification
     key={{ key }}
+    # Universal Blue's key, pinned here. The repo's own key is cosign.pub.
+    ublue_key={{ quote(justfile_dir() / "ublue-os.pub") }}
     if [[ -z "${key:-}" && "{{ registry }}" == "ghcr.io/ublue-os" ]]; then
-        key="https://raw.githubusercontent.com/ublue-os/main/main/cosign.pub"
+        key="${ublue_key}"
     fi
 
     {{ retry_function }}
@@ -645,6 +647,10 @@ verify-container container="" registry="ghcr.io/ublue-os" key="":
     # do not yet support the new Sigstore bundle format.
     if ! retry cosign verify --new-bundle-format=false --key "${key}" "{{ registry }}"/"{{ container }}" >/dev/null; then
         echo "NOTICE: Verification failed. Please ensure your public key is correct."
+        if [[ "${key}" == "${ublue_key}" ]]; then
+            echo "If Universal Blue changed its signing key, compare ${key}"
+            echo "with https://raw.githubusercontent.com/ublue-os/main/main/cosign.pub and update it."
+        fi
         exit 1
     fi
 

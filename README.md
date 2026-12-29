@@ -38,7 +38,10 @@ Server images are built upon [uCore](https://github.com/ublue-os/ucore).
 - `bos:ucore-minimal` - a uCore minimal stable image with ZFS support
 - `bos:ucore-nano` - a stable-only prototype for a smaller uCore base.
   Keeps ZFS and leaves out Tailscale, Intel GPU compute, and the extra bOS tools.
+  Adds Wi-Fi, with firmware for common adapters.
   Tailscale and other tools are available as [extensions](#extensions-on-ucore).
+
+On a wired host with an unused Wi-Fi adapter, `network-online.target` can be about 6 seconds later at boot. Running `nmcli radio wifi off` removes that delay.
 
 Server images do not include compilers or debuggers. Every one of them offers
 the `dev` and `debug` [extensions](#extensions-on-ucore) instead.

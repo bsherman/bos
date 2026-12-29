@@ -42,6 +42,10 @@ if [[ ${IMAGE} =~ bluefin|bazzite ]]; then
             else
                 $DNF -y install kde-partitionmanager
             fi
+
+            echo "Refreshing the KDE menu after each boot..."
+            rsync -rvK /ctx/system_files/kde/ /
+            systemctl preset bos-kde-menu-refresh.service
         fi
 
         # Bazzite bakes Lutris into the default panel launchers and menu

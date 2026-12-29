@@ -41,6 +41,14 @@ if [[ ! "${IMAGE}" =~ ucore ]]; then
     done
 fi
 
+# KDE only looks up icons listed in this cache, so it misses the ones from
+# extensions. File dates would reveal that, but they are all the same in an
+# ostree deployment. Any package install can bring the cache back, so remove it
+# last.
+if [[ "${IMAGE}" =~ bazzite && ! "${IMAGE}" =~ gnome ]]; then
+    rm -f /usr/share/icons/hicolor/icon-theme.cache
+fi
+
 $DNF clean all
 
 rm -rf /tmp/*

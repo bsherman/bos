@@ -17,6 +17,27 @@ rm -f /etc/yum.repos.d/tailscale.repo
 # adds to /usr, so it cannot install the policy. The package requires swtpm.
 "${DNF}" install -y swtpm-selinux
 
+# Wi-Fi and its firmware must be in the image: drivers can ask for firmware
+# before extensions are merged, and a host with only Wi-Fi could not download
+# them. These are the packages uCore's install-ucore.sh adds for Wi-Fi, plus
+# three that they pull in and Wi-Fi needs.
+wifi_packages=(
+    NetworkManager-wifi
+    atheros-firmware
+    brcmfmac-firmware
+    iwlegacy-firmware
+    iwlwifi-dvm-firmware
+    iwlwifi-mld-firmware
+    iwlwifi-mvm-firmware
+    mt7xxx-firmware
+    nxpwireless-firmware
+    realtek-firmware
+    tiwilink-firmware
+    wireless-regdb
+    wpa_supplicant
+)
+"${DNF}" install -y "${wifi_packages[@]}"
+
 # Let extensions require nano and its Fedora release.
 echo "SYSEXT_LEVEL=ucore-$(rpm -E %fedora)" >> /usr/lib/os-release
 
@@ -30,7 +51,7 @@ done
 echo "Checking required ucore-nano packages..."
 rpm -q bootc podman cockpit-system cockpit-ostree firewalld tuned \
     open-vm-tools qemu-guest-agent zfs kmod-zfs ublue-os-ucore-addons \
-    ublue-os-signing
+    ublue-os-signing "${wifi_packages[@]}"
 rpm -q --whatprovides kernel-uname-r
 
 # The swtpm-selinux scriptlet ignores errors.

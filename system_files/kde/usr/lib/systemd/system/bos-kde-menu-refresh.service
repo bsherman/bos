@@ -1,0 +1,17 @@
+[Unit]
+Description=Let KDE notice apps from extensions
+# KDE rebuilds its list of apps at login when a folder it watches is newer than
+# the list. The image and its extensions all use the same old date, so give a
+# watched folder the current one at each boot.
+After=systemd-sysext.service
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/mkdir -p /usr/local/share/applications
+ExecStart=/usr/bin/touch /usr/local/share/applications
+# Logins wait for this.
+TimeoutStartSec=5
+
+[Install]
+WantedBy=multi-user.target
